@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Data Transformation and Quality Pipeline</title>
+  <style>
+    :root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#10243e;background:#f3f6fb}
+    body{margin:0;padding:30px;max-width:1200px;margin-inline:auto}
+    h1{margin:0 0 6px;font-size:30px}.sub{color:#61748b;margin:0 0 24px}
+    .tag{display:inline-block;color:#1b58d0;font-size:12px;letter-spacing:.12em;font-weight:700;text-transform:uppercase}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:20px 0}
+    .card,section{background:#fff;border:1px solid #dce5f0;border-radius:14px;padding:18px;box-shadow:0 3px 12px #14375b0a}
+    .label{color:#647992;font-size:13px}.value{font-size:24px;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+    section{margin:15px 0}h2{font-size:18px;margin:0 0 14px}
+    table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #e5ebf2;vertical-align:top}
+    th{color:#60748d;text-transform:uppercase;font-size:11px;letter-spacing:.04em}code{overflow-wrap:anywhere}
+    .ok{color:#07856d}.bad{color:#b34d1e}.empty{color:#73849a;padding:8px 0}
+    @media(max-width:680px){body{padding:17px}table{display:block;overflow-x:auto}}
+  </style>
+</head>
+<body>
+  <div class="tag">Local data engineering demo</div>
+  <h1>Market Data Transformation Pipeline</h1>
+  <p class="sub">Feed-specific HUPX, POLPX, ENTSO-E, and derivatives processing. Docker runs the pipeline and serves the combined local results.</p>
+  {% if summary %}
+  <div class="grid">
+    <div class="card"><div class="label">Pipeline status</div><div class="value {% if summary.status == 'COMPLETED' %}ok{% else %}bad{% endif %}">{{ summary.status }}</div></div>
+    <div class="card"><div class="label">Input files processed</div><div class="value">{{ summary.files_processed }} / {{ summary.files_discovered }}</div></div>
+    <div class="card"><div class="label">Reference outputs checked</div><div class="value">{{ summary.reference_outputs_checked }}</div></div>
+    <div class="card"><div class="label">Quality issues</div><div class="value">{{ summary.quality_issue_count }}</div></div>
+  </div>
+  <section><h2>Curated record counts</h2>
+    <table><thead><tr><th>Dataset</th><th>Rows</th></tr></thead><tbody>
+    {% for name,count in summary.source_record_counts.items %}<tr><td>{{ name }}</td><td>{{ count }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% if workflow %}
+  <section><h2>Feed pipeline status</h2>
+    <table><thead><tr><th>Feed</th><th>Input folder</th><th>Files</th><th>ETL status</th><th>Curated output</th><th>Transformation / checks</th></tr></thead><tbody>
+    {% for name,feed in workflow.feed_workflows.items %}
+    <tr><td>{{ name }}</td><td><code>{{ feed.input_folder }}</code></td><td>{{ feed.input_files }}</td><td>{{ feed.etl_status }}</td>
+      <td><code>{{ feed.output_folder }}</code></td><td>{% if name == "HUPX" %}Saxon XSLT: {{ feed.xslt_status }} ({{ feed.xslt_outputs }} files){% elif name == "POLPX" %}XSLT: {{ feed.xslt_status }} ({{ feed.xslt_outputs }} files); Python CSV ETL; {{ feed.reference_outputs_checked }} GDMX references{% elif name == "ENTSO-E" %}Python CSV ETL; {{ feed.quality_warnings }} quality warnings (no XSLT supplied for CSV feed){% else %}Python delimited-file ETL; {{ feed.reference_outputs_checked }} XML references checked{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table>
+    <p class="empty">Combined workflow: <strong>{{ workflow.status }}</strong>. See <code>reports/workflow_status.json</code> for feed details.</p>
+  </section>
+  {% endif %}
+  {% if xslt %}
+  <section><h2>HUPX XSLT output checks</h2>
+    <table><thead><tr><th>Input</th><th>XSLT</th><th>Models</th><th>Profiles</th><th>Curves</th><th>Points</th><th>Status</th></tr></thead><tbody>
+    {% for item in xslt.results %}<tr><td>{{ item.input }}</td><td>{{ item.xslt|default:item.status }}</td><td>{{ item.quality_gate.counts.model|default:"—" }}</td><td>{{ item.quality_gate.counts.profile|default:"—" }}</td><td>{{ item.quality_gate.counts.curve|default:"—" }}</td><td>{{ item.quality_gate.counts.point|default:"—" }}</td><td>{{ item.status }}</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="empty">XSD validation: {{ xslt.results.0.xsd_validation|default:"not configured" }}</p>
+  </section>
+  {% endif %}
+  {% if polpx_xslt %}
+  <section><h2>POLPX CSV-to-XML XSLT checks</h2>
+    <table><thead><tr><th>Input</th><th>XML output</th><th>Lines</th><th>Fields</th><th>Status</th></tr></thead><tbody>
+    {% for item in polpx_xslt.results %}<tr><td>{{ item.input }}</td><td><code>{{ item.output }}</code></td><td>{{ item.line_count|default:"—" }}</td><td>{{ item.entry_count|default:"—" }}</td><td>{{ item.status }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% endif %}
+  {% if previews %}
+  <section><h2>Curated output previews</h2>
+    {% for preview in previews %}
+      <h3>{{ preview.title }}</h3>
+      {% if preview.rows %}<table><thead><tr>{% for column in preview.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead><tbody>
+      {% for row in preview.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
+      </tbody></table>{% else %}<div class="empty">No output rows for this feed.</div>{% endif %}
+    {% endfor %}
+  </section>
+  {% endif %}
+  <section><h2>Input manifest</h2>
+    <table><thead><tr><th>File</th><th>Feed</th><th>Status</th><th>Records</th><th>Detail</th></tr></thead><tbody>
+    {% for file in files %}<tr><td>{{ file.file_name }}</td><td>{{ file.source_type }}</td><td>{{ file.status }}</td><td>{{ file.records_loaded }}</td><td>{{ file.detail }}</td></tr>{% empty %}<tr><td colspan="5">No files found.</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <section><h2>Jira issue workflows</h2>
+    {% if jira_cases %}<table><thead><tr><th>Issue</th><th>System</th><th>Initial failure</th><th>Gate</th><th>Manual runs</th><th>Recovery evidence</th><th>Root cause</th></tr></thead><tbody>
+    {% for case in jira_cases %}<tr><td>{{ case.issue_key }}</td><td>{{ case.source_system }}</td><td>{{ case.failure_status }}</td><td>{{ case.initial_gate_decision }}</td><td>{{ case.successful_manual_run_count }} / {{ case.manual_run_count }}</td><td>{{ case.recovery_status }}</td><td>{{ case.root_cause }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="empty">No Jira case files were loaded.</div>{% endif %}
+  </section>
+  <section><h2>Quality issues</h2>
+    {% if issues %}<table><thead><tr><th>Severity</th><th>File</th><th>Rule</th><th>Detail</th></tr></thead><tbody>
+    {% for issue in issues %}<tr><td>{{ issue.severity }}</td><td>{{ issue.file_name }}</td><td>{{ issue.rule_name }}</td><td>{{ issue.detail }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="empty">No quality issues in this run.</div>{% endif %}
+  </section>
+  {% else %}<section><h2>No pipeline results yet</h2><p class="empty">Run <code>python run_pipeline.py</code> first, then refresh this page.</p></section>{% endif %}
+</body></html>

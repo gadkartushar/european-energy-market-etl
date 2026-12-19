@@ -1,0 +1,23 @@
+{
+  "issue_key": "TEAM-12345",
+  "source_system": "source or platform name",
+  "summary": "Short issue summary",
+  "failure": {
+    "observed_at": "YYYY-MM-DD HH:MM",
+    "job": "job name",
+    "input_file": "input filename",
+    "result": "FAILED_VALIDATION",
+    "message": "Observed error text",
+    "source_file_in_archive": true
+  },
+  "manual_recovery": {
+    "observed_at": "YYYY-MM-DD HH:MM",
+    "method": "Manual Run or other evidenced action",
+    "runs": [
+      { "last_index": "YYYY-MM-DD", "status": "SUCCESS", "models": 1, "profiles": 1, "started_at": "HH:MM" }
+    ],
+    "evidence": "Which supplied attachment proves the run status",
+    "exact_corrective_change_provided": false
+  },
+  "root_cause": "Confirmed cause or Not confirmed from supplied evidence."
+}

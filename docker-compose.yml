@@ -1,0 +1,24 @@
+services:
+  pipeline:
+    build: .
+    command: ["python", "run_all.py"]
+    environment:
+      SAXON_JAR: /opt/saxon/saxon-he-12.10.jar
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - "${SAXON_HOST_DIR:?Set SAXON_HOST_DIR in the project .env file}:/opt/saxon:ro"
+    restart: "no"
+
+  dashboard:
+    build: .
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./reports:/app/reports:ro
+    restart: unless-stopped

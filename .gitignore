@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+data/processed/*
+reports/*
+# The supplied market files are local working data; review licensing before publishing.
+data/raw/*
+data/reference/*
+!data/raw/**/.gitkeep
+!data/reference/**/.gitkeep
+data/issues/*.json
+!data/issues/issue_template.json
+data/inbox/*
+!data/inbox/README.md

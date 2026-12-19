@@ -1,0 +1,27 @@
+{
+  "issue_key": "TRXSLT-1254",
+  "source_system": "HUPX/GDMX",
+  "summary": "HUPX aggregated-curve job produced an empty GDMX after post-processing removed its model",
+  "failure": {
+    "observed_at": "2025-09-03 14:45",
+    "job": "HUPX_AGG_CURVES",
+    "input_file": "HUPX_DAM_Aggregated_Curve_20250904.xml",
+    "result": "FAILED_EMPTY_GDMX",
+    "message": "The file was downloaded, then post-processing removed the model; the GD34 output contained no models.",
+    "source_file_in_archive": false
+  },
+  "manual_recovery": {
+    "observed_at": "2025-09-04 15:26-15:30",
+    "method": "Manual Run",
+    "runs": [
+      { "last_index": "2025-08-31", "status": "SUCCESS", "models": 1, "profiles": 1, "started_at": "15:26" },
+      { "last_index": "2025-09-01", "status": "SUCCESS", "models": 1, "profiles": 1, "started_at": "15:27" },
+      { "last_index": "2025-09-02", "status": "SUCCESS", "models": 1, "profiles": 1, "started_at": "15:28" },
+      { "last_index": "2025-09-03", "status": "SUCCESS", "models": 1, "profiles": 1, "started_at": "15:29" },
+      { "last_index": "2025-09-04", "status": "SUCCESS", "models": 1, "profiles": 1, "started_at": "15:30" }
+    ],
+    "evidence": "TRXSLT-1254 attachment showing green manual runs, one model, and one profile.",
+    "exact_corrective_change_provided": false
+  },
+  "root_cause": "Not confirmed by the supplied log and screenshots."
+}
